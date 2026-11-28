@@ -6,6 +6,12 @@ The original app is Russian-only; this build ships the same code with every user
 string translated to English.
 
 **Download:** see the [Releases](https://github.com/b0r1s-69/LenovoMotorolovichY70-EN/releases) page.
+Two builds are published:
+
+| File | What it is |
+|---|---|
+| `LenovoMotorolovichY70_v3.2_EN.apk` | **translation only** — upstream behaviour, nothing added |
+| `LenovoMotorolovichY70_v3.2_EN_charge-limit.apk` | translation **+ a root charge-limit card** (80/85/90/95 %) |
 
 | | |
 |---|---|
@@ -50,7 +56,38 @@ Details that matter for correctness:
 - **Emoji kept** — including astral-plane emoji, which must be emitted as UTF-16 surrogate pairs
   (`\ud83d\ude80`) in smali. A plain `\u1f680` is parsed as `\u1f68` + `"0"` and silently corrupts the glyph.
 
-## What this build is not
+## The charge-limit build (root)
+
+`…_charge-limit.apk` adds a *Battery charge limit* card to Power and Bypass Charging. It needs root.
+
+It writes `qpnp_adaptive_charge.ko` — "Motorola QPNP adaptive charging", the module that registers as
+`ADAPTIVE_CHARGING_VOTER` and whose parameters `motorola.hardware.health-service` normally writes.
+That is the same mechanism behind Motorola's own fixed 80 % cap.
+
+```
+/sys/module/qpnp_adaptive_charge/parameters/upper_limit   ← charge stops here (percent)
+/sys/module/qpnp_adaptive_charge/parameters/lower_limit   ← charging resumes here
+```
+
+Measured on an XT2611-1 (Android 17, SM8845):
+
+| Tap | upper / lower |
+|---|---|
+| 85 % | 85 / 80 |
+| 90 % | 90 / 85 |
+| 95 % | 95 / 90 |
+| Off | -1 / -1 (voter neutral) |
+
+Two facts worth knowing, both measured rather than assumed:
+
+- `charge_control_end_threshold` in `/sys/class/power_supply/battery/` **looks** like the percentage
+  knob but is a stub: writes return success and the value never changes, at any input.
+- The driver enforces ordering — `lower_limit` must be below `upper_limit`; an invalid pair is
+  rejected and the parameter resets. The card writes in a safe order for that reason.
+
+Module parameters do not survive a reboot: re-tap a preset afterwards.
+
+## What the translation-only build is not
 
 This is a **translation only**. No features were added, no code was changed beyond text
 literals, and the manifest and resource table are byte-for-byte equivalent to upstream in

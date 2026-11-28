@@ -21,8 +21,8 @@ public final class ChargeLimit {
 
     static final String PREFS = "charge_limit";
     static final String K_LIMIT = "limit";           // 0 = disabled
-    static final String K_TOGGLE_NODE = "toggle_node";
-    static final String K_LEVEL_NODE = "level_node";
+    static final String K_TOGGLE_NODE = "toggle_node_v2";
+    static final String K_LEVEL_NODE = "level_node_v2";
 
     /** Boolean nodes: 1 = charging allowed, 0 = stopped (input_suspend is inverted). */
     static final String[] TOGGLE_NODES = {
@@ -33,12 +33,29 @@ public final class ChargeLimit {
             "/sys/class/power_supply/battery/batt_slate_mode",
     };
 
-    /** Level nodes: the number is the charge percentage at which the hardware stops. */
+    /**
+     * Percentage nodes: the value is the charge level at which the charger stops.
+     * charge_control_end_threshold is the standard power_supply attribute (percent) and is the one
+     * Motorola's own 80% cap writes on this device. charge_control_limit is deliberately NOT listed:
+     * it is a policy/current index (0..19 here), not a percentage.
+     */
     static final String[] LEVEL_NODES = {
+            "/sys/module/qpnp_adaptive_charge/parameters/upper_limit",
+            "/sys/class/power_supply/battery/charge_control_end_threshold",
             "/sys/class/power_supply/battery/charge_stop_level",
-            "/sys/class/power_supply/battery/charge_control_limit",
             "/sys/class/power_supply/battery/battery_charge_limit",
     };
+
+    /** Resume threshold that pairs with charge_control_end_threshold. */
+    static final String START_NODE = "/sys/class/power_supply/battery/charge_control_start_threshold";
+
+    /**
+     * The mechanism Motorola itself uses on newer devices: qpnp_adaptive_charge.ko
+     * ("Motorola QPNP adaptive charging") registers as ADAPTIVE_CHARGING_VOTER and takes a
+     * percentage ceiling. Written at runtime by motorola.hardware.health-service. -1 disables it.
+     */
+    static final String ADAPTIVE_UPPER = "/sys/module/qpnp_adaptive_charge/parameters/upper_limit";
+    static final String ADAPTIVE_LOWER = "/sys/module/qpnp_adaptive_charge/parameters/lower_limit";
 
     private ChargeLimit() {
     }
@@ -112,6 +129,9 @@ public final class ChargeLimit {
      * Returns true when a node accepted the value — no monitoring is then required.
      */
     static boolean applyLevelNode(Context c, int pct) {
+        if (applyAdaptive(c, pct)) {
+            return true;
+        }
         String node = findWritable(c, LEVEL_NODES, K_LEVEL_NODE);
         if (node == null) {
             return false;
@@ -119,7 +139,64 @@ public final class ChargeLimit {
         if (!shRun(c, "echo " + pct + " > " + node)) {
             return false;
         }
-        return sh(c, "cat " + node).trim().startsWith(String.valueOf(pct));
+        boolean ok = sh(c, "cat " + node).trim().startsWith(String.valueOf(pct));
+        if (ok && node.equals(ADAPTIVE_UPPER)) {
+            int start = pct - 5;
+            if (start < 5) {
+                start = 5;
+            }
+            shRun(c, "echo " + start + " > " + ADAPTIVE_LOWER);
+        }
+        if (ok && node.endsWith("charge_control_end_threshold")) {
+            int start = pct - 5;
+            if (start < 5) {
+                start = 5;
+            }
+            shRun(c, "echo " + start + " > " + START_NODE);
+        }
+        return ok;
+    }
+
+    /**
+     * Writes the percentage cap to Motorola's adaptive-charging voter.
+     * Order matters: upper_limit must stay above lower_limit, otherwise the driver rejects the
+     * write and resets the parameter (measured: lower > upper => lower becomes -1).
+     */
+    static boolean applyAdaptive(Context c, int pct) {
+        String node = findWritable(c, new String[]{ADAPTIVE_UPPER}, "adaptive_upper");
+        if (node == null) {
+            return false;
+        }
+        int cur;
+        try {
+            cur = Integer.parseInt(sh(c, "cat " + ADAPTIVE_LOWER).trim());
+        } catch (Throwable t) {
+            cur = -1;
+        }
+        if (cur >= pct) {
+            shRun(c, "echo 5 > " + ADAPTIVE_LOWER);
+        }
+        if (!shRun(c, "echo " + pct + " > " + node)) {
+            return false;
+        }
+        boolean ok = sh(c, "cat " + node).trim().startsWith(String.valueOf(pct));
+        if (ok) {
+            int start = pct - 5;
+            if (start < 5) {
+                start = 5;
+            }
+            shRun(c, "echo " + start + " > " + ADAPTIVE_LOWER);
+        }
+        return ok;
+    }
+
+    /** Puts the voter back to its neutral state: no ceiling, no resume point. */
+    static void clearAdaptive(Context c) {
+        if (findWritable(c, new String[]{ADAPTIVE_UPPER}, "adaptive_upper") == null) {
+            return;
+        }
+        shRun(c, "echo 100 > " + ADAPTIVE_UPPER);
+        shRun(c, "echo -1 > " + ADAPTIVE_LOWER);
     }
 
     /** Toggles charging through a boolean node. */
@@ -150,9 +227,14 @@ public final class ChargeLimit {
     /** Restores unrestricted charging and clears the stored limit. */
     static void clear(Context c) {
         setLimit(c, 0);
+        clearAdaptive(c);
         String levelNode = findWritable(c, LEVEL_NODES, K_LEVEL_NODE);
         if (levelNode != null) {
-            shRun(c, "echo 100 > " + levelNode);
+            // -1 switches the adaptive-charging voter off; 100 is the neutral value elsewhere
+            shRun(c, "echo " + (levelNode.equals(ADAPTIVE_UPPER) ? "-1" : "100") + " > " + levelNode);
+        }
+        if (findWritable(c, new String[]{ADAPTIVE_LOWER}, "lower_node") != null) {
+            shRun(c, "echo -1 > " + ADAPTIVE_LOWER);
         }
         setChargingEnabled(c, true);
     }
