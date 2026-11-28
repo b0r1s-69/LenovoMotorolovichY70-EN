@@ -6,12 +6,12 @@ The original app is Russian-only; this build ships the same code with every user
 string translated to English.
 
 **Download:** see the [Releases](https://github.com/b0r1s-69/LenovoMotorolovichY70-EN/releases) page.
-Two builds are published:
+One APK and one module are published:
 
 | File | What it is |
 |---|---|
 | `LenovoMotorolovichY70_v3.2_EN.apk` | **translation only** — upstream behaviour, nothing added |
-| `LenovoMotorolovichY70_v3.2_EN_charge-limit.apk` | translation **+ a root charge-limit card** (80/85/90/95 %) |
+| `charge_limit_module_v1.0.zip` | KernelSU/Magisk module: adjustable charge ceiling (80/85/90/95 %) |
 
 | | |
 |---|---|
@@ -56,36 +56,36 @@ Details that matter for correctness:
 - **Emoji kept** — including astral-plane emoji, which must be emitted as UTF-16 surrogate pairs
   (`\ud83d\ude80`) in smali. A plain `\u1f680` is parsed as `\u1f68` + `"0"` and silently corrupts the glyph.
 
-## The charge-limit build (root)
+## Charge limit — as a module, not an app patch
 
-`…_charge-limit.apk` adds a *Battery charge limit* card to Power and Bypass Charging. It needs root.
+The repository tracks the official app, so the charge limit lives outside it: a **KernelSU / Magisk
+module** in [`module/`](module/), shipped as `charge_limit_module_v1.0.zip`.
 
 It writes `qpnp_adaptive_charge.ko` — "Motorola QPNP adaptive charging", the module that registers as
-`ADAPTIVE_CHARGING_VOTER` and whose parameters `motorola.hardware.health-service` normally writes.
-That is the same mechanism behind Motorola's own fixed 80 % cap.
+`ADAPTIVE_CHARGING_VOTER` and whose parameters `motorola.hardware.health-service` normally drives.
+That is the same mechanism behind Motorola's stock 80 % cap, and the only real percentage knob on
+these devices.
 
 ```
-/sys/module/qpnp_adaptive_charge/parameters/upper_limit   ← charge stops here (percent)
+/sys/module/qpnp_adaptive_charge/parameters/upper_limit   ← charge stops here (%)
 /sys/module/qpnp_adaptive_charge/parameters/lower_limit   ← charging resumes here
 ```
 
-Measured on an XT2611-1 (Android 17, SM8845):
+- UI: **WebUI** (module page → Open) with a slider and presets, or the module's **Action** button
+  (cycles 80 → 85 → 90 → 95 → off), or the CLI `bin/chargelimit set 95`.
+- Re-applies your saved value at boot; uninstall restores the neutral state.
+- **Bypass / passthrough charging keeps working** — the module never touches `moto_extend_service`,
+  `input_suspend` or any charging-enable path, only the two voter parameters.
+- Verified with an emulated driver: `module/test_emulate.py`, 18/18 checks.
 
-| Tap | upper / lower |
-|---|---|
-| 85 % | 85 / 80 |
-| 90 % | 90 / 85 |
-| 95 % | 95 / 90 |
-| Off | -1 / -1 (voter neutral) |
+Two traps worth knowing, both measured on an XT2611-1 (Android 17, SM8845):
 
-Two facts worth knowing, both measured rather than assumed:
+- `charge_control_end_threshold` in `/sys/class/power_supply/battery/` looks like the switch but is a
+  **stub**: writes return success and the value never changes.
+- The driver rejects an out-of-order pair — `lower_limit` must stay below `upper_limit`, otherwise the
+  parameter neutrals itself (upper → 100, lower → -1). The helper orders its writes and verifies.
 
-- `charge_control_end_threshold` in `/sys/class/power_supply/battery/` **looks** like the percentage
-  knob but is a stub: writes return success and the value never changes, at any input.
-- The driver enforces ordering — `lower_limit` must be below `upper_limit`; an invalid pair is
-  rejected and the parameter resets. The card writes in a safe order for that reason.
-
-Module parameters do not survive a reboot: re-tap a preset afterwards.
+Module parameters are runtime state, so the module re-applies the saved value after each boot.
 
 ## What the translation-only build is not
 

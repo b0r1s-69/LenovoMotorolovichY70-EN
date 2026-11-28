@@ -1,0 +1,141 @@
+#!/system/bin/sh
+# Adaptive charge limit helper for Motorola devices.
+#
+# Mechanism: qpnp_adaptive_charge.ko ("Motorola QPNP adaptive charging") registers as
+# ADAPTIVE_CHARGING_VOTER in the charger arbitration. Its parameters are:
+#   upper_limit  charge stops at this percentage
+#   lower_limit  charging resumes at this percentage
+#   blocking     read-only state flag the driver raises when it is holding the charge
+#
+# Driver behaviour measured on an XT2611-1 (Android 17, SM8845):
+#   * a pair that violates lower_limit < upper_limit is rejected, and the offending parameter
+#     falls back to its neutral value (upper -> 100, lower -> -1);
+#   * neutral / disabled state is upper=100 (or -1) and lower=-1;
+#   * writes can be silently refused, so every write is verified by reading back.
+#
+# This helper never touches charging-enable, input_suspend or moto_extend_service, so
+# bypass / passthrough charging keeps working.
+
+PARAMS=${CL_PARAMS:-/sys/module/qpnp_adaptive_charge/parameters}
+CONF=${CL_CONF:-/data/adb/modules/charge_limit/config.conf}
+UPPER="$PARAMS/upper_limit"
+LOWER="$PARAMS/lower_limit"
+BLOCKING="$PARAMS/blocking"
+BATT=/sys/class/power_supply/battery
+
+up()  { cat "$UPPER" 2>/dev/null; }
+lo()  { cat "$LOWER" 2>/dev/null; }
+
+need_nodes() {
+  if [ ! -w "$UPPER" ]; then
+    echo "error: $UPPER not writable (unsupported device, or the module was installed without root)"
+    return 2
+  fi
+  return 0
+}
+
+conf() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | head -1; }
+
+save() {
+  L="$1"; B="${2:-$(conf APPLY_ON_BOOT)}"
+  [ -n "$B" ] || B=1
+  mkdir -p "$(dirname "$CONF")" 2>/dev/null
+  printf 'LIMIT=%s\nAPPLY_ON_BOOT=%s\n' "$L" "$B" > "$CONF.tmp" 2>/dev/null \
+    && mv -f "$CONF.tmp" "$CONF" 2>/dev/null
+}
+
+write_upper() { echo "$1" > "$UPPER" 2>/dev/null; }
+write_lower() { echo "$1" > "$LOWER" 2>/dev/null; }
+
+status() {
+  echo "upper=$(up) lower=$(lo) blocking=$(cat "$BLOCKING" 2>/dev/null)"
+  echo "battery=$(cat "$BATT/capacity" 2>/dev/null)% status=$(cat "$BATT/status" 2>/dev/null)"
+  echo "saved=$(conf LIMIT) apply_on_boot=$(conf APPLY_ON_BOOT)"
+}
+
+is_off_value() { [ "$1" = "100" ] || [ "$1" = "-1" ] || [ -z "$1" ]; }
+
+set_limit() {
+  N="$1"
+  need_nodes || return 2
+  case "$N" in
+    ''|*[!0-9]*) echo "error: need a whole number between 50 and 100"; return 1;;
+  esac
+  if [ "$N" -lt 50 ] || [ "$N" -gt 100 ]; then
+    echo "error: range is 50-100"; return 1
+  fi
+
+  L=$(lo)
+  case "$L" in ''|*[!0-9-]*) L=-1;; esac
+  # move the resume point out of the way first when it would sit at or above the new ceiling
+  if [ "$L" -ge "$N" ] 2>/dev/null; then
+    write_lower 5
+    sleep 0.1 2>/dev/null || sleep 1
+  fi
+
+  write_upper "$N"
+  i=0
+  while [ "$i" -lt 15 ]; do
+    [ "$(up)" = "$N" ] && break
+    sleep 0.1 2>/dev/null || sleep 1
+    write_upper "$N"
+    i=$((i+1))
+  done
+
+  if [ "$(up)" != "$N" ]; then
+    echo "error: the driver refused $N (reads '$(up)'); nothing changed"
+    return 1
+  fi
+
+  S=$((N-5))
+  [ "$S" -lt 5 ] && S=5
+  write_lower "$S"
+  i=0
+  while [ "$i" -lt 10 ]; do
+    [ "$(lo)" = "$S" ] && break
+    sleep 0.1 2>/dev/null || sleep 1
+    write_lower "$S"
+    i=$((i+1))
+  done
+
+  save "$N"
+  status
+}
+
+off() {
+  need_nodes || return 2
+  write_upper 100
+  i=0
+  while [ "$i" -lt 10 ]; do
+    V=$(up)
+    is_off_value "$V" && break
+    sleep 0.1 2>/dev/null || sleep 1
+    write_upper 100
+    i=$((i+1))
+  done
+  write_lower -1
+  save off
+  status
+}
+
+boot() {
+  [ "$(conf APPLY_ON_BOOT)" = "0" ] && { echo "apply_on_boot=0, nothing to do"; return 0; }
+  L=$(conf LIMIT)
+  case "$L" in
+    ''|off) echo "no saved limit"; return 0;;
+    *) set_limit "$L" >/dev/null 2>&1 && echo "applied $L on boot";;
+  esac
+}
+
+case "$1" in
+  set)      set_limit "$2";;
+  off)      off;;
+  status)   status;;
+  boot)     boot;;
+  autoboot) save "$(conf LIMIT)" "$2"; echo "apply_on_boot=$2";;
+  next)     case "$(conf LIMIT)" in
+              80) set_limit 85;; 85) set_limit 90;; 90) set_limit 95;;
+              95) off;; *) set_limit 80;;
+            esac;;
+  *) echo "usage: chargelimit set <50-100> | off | status | boot | next | autoboot <0|1>";;
+esac

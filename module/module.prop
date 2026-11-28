@@ -1,0 +1,6 @@
+id=charge_limit
+name=Moto adaptive charge limit
+version=v1.0
+versionCode=1
+author=b0r1s-69
+description=Adjustable charge ceiling (50-100%) for Motorola devices via qpnp_adaptive_charge. Does not touch bypass/passthrough charging.
