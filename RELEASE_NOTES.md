@@ -3,7 +3,19 @@
 The app ships Russian-only. This build is a **translation only**: every user-visible string is
 English, nothing else was touched.
 
-**Asset:** `LenovoMotorolovichY70_v3.2_EN.apk`
+**Two assets:**
+
+| File | What it is |
+|---|---|
+| `LenovoMotorolovichY70_v3.2_EN.apk` | translation only — upstream behaviour, nothing added |
+| `LenovoMotorolovichY70_v3.2_EN_charge-limit.apk` | translation **+ root charge-limit card** (80/85/90/95 %) |
+
+Checksums:
+
+```
+LenovoMotorolovichY70_v3.2_EN.apk               822,219 B  57d95678…2576909
+LenovoMotorolovichY70_v3.2_EN_charge-limit.apk  834,589 B  2c09a2d8…c31281
+```
 
 ```
 size      822,219 bytes
@@ -23,6 +35,17 @@ adb shell pm grant com.moto.resolutionmaster android.permission.WRITE_SECURE_SET
 
 - From the official Russian build: `adb uninstall com.moto.resolutionmaster` first (different key).
 - From an earlier English build on this repo: normal update, no uninstall.
+
+### The charge-limit build needs root
+
+It writes `/sys/module/qpnp_adaptive_charge/parameters/upper_limit` and `…/lower_limit` — the
+"Motorola QPNP adaptive charging" voter that `motorola.hardware.health-service` normally drives,
+i.e. the same mechanism behind the stock 80 % cap.
+
+Measured on device: 85 % → `85/80`, 90 % → `90/85`, 95 % → `95/90`, Off → `-1/-1`, and re-applying
+after Off works. Two traps documented in the README: `charge_control_end_threshold` is a stub
+(writes succeed, value never changes), and `lower_limit` must stay below `upper_limit`.
+Module parameters reset on reboot — re-tap a preset after rebooting.
 
 ### What was translated
 
