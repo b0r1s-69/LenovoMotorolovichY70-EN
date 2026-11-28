@@ -6,12 +6,6 @@ The original app is Russian-only; this build ships the same code with every user
 string translated to English.
 
 **Download:** see the [Releases](https://github.com/b0r1s-69/LenovoMotorolovichY70-EN/releases) page.
-One APK and one module are published:
-
-| File | What it is |
-|---|---|
-| `LenovoMotorolovichY70_v3.2_EN.apk` | **translation only** — upstream behaviour, nothing added |
-| `charge_limit_module_v1.0.zip` | KernelSU/Magisk module: adjustable charge ceiling (80/85/90/95 %) |
 
 | | |
 |---|---|
@@ -56,47 +50,15 @@ Details that matter for correctness:
 - **Emoji kept** — including astral-plane emoji, which must be emitted as UTF-16 surrogate pairs
   (`\ud83d\ude80`) in smali. A plain `\u1f680` is parsed as `\u1f68` + `"0"` and silently corrupts the glyph.
 
-## Charge limit — as a module, not an app patch
-
-The repository tracks the official app, so the charge limit lives outside it: a **KernelSU / Magisk
-module** in [`module/`](module/), shipped as `charge_limit_module_v1.0.zip`.
-
-It writes `qpnp_adaptive_charge.ko` — "Motorola QPNP adaptive charging", the module that registers as
-`ADAPTIVE_CHARGING_VOTER` and whose parameters `motorola.hardware.health-service` normally drives.
-That is the same mechanism behind Motorola's stock 80 % cap, and the only real percentage knob on
-these devices.
-
-```
-/sys/module/qpnp_adaptive_charge/parameters/upper_limit   ← charge stops here (%)
-/sys/module/qpnp_adaptive_charge/parameters/lower_limit   ← charging resumes here
-```
-
-- UI: **WebUI** (module page → Open) with a slider and presets, or the module's **Action** button
-  (cycles 80 → 85 → 90 → 95 → off), or the CLI `bin/chargelimit set 95`.
-- Re-applies your saved value at boot; uninstall restores the neutral state.
-- **Bypass / passthrough charging keeps working** — the module never touches `moto_extend_service`,
-  `input_suspend` or any charging-enable path, only the two voter parameters.
-- Verified with an emulated driver: `module/test_emulate.py`, 18/18 checks.
-
-Two traps worth knowing, both measured on an XT2611-1 (Android 17, SM8845):
-
-- `charge_control_end_threshold` in `/sys/class/power_supply/battery/` looks like the switch but is a
-  **stub**: writes return success and the value never changes.
-- The driver rejects an out-of-order pair — `lower_limit` must stay below `upper_limit`, otherwise the
-  parameter neutrals itself (upper → 100, lower → -1). The helper orders its writes and verifies.
-
-Module parameters are runtime state, so the module re-applies the saved value after each boot.
-
-## What the translation-only build is not
+## What this build is not
 
 This is a **translation only**. No features were added, no code was changed beyond text
 literals, and the manifest and resource table are byte-for-byte equivalent to upstream in
 structure (13 colours / 23 drawables / 167 ids / 11 layouts / 82 strings / 1 style — identical to
 the original APK; manifest diff empty).
 
-A charge-limit experiment was prototyped on a rooted-path basis and is **not** part of any released
-APK here. Its sources are kept in `feature/` for reference only; nothing from it is compiled into
-`apk/`.
+Nothing else ships here: no patches, no extra dex, no added resources. Feature experiments are not
+part of this repository.
 
 ## Install
 
@@ -155,7 +117,6 @@ apk/                       the current signed, installable APK (3.2)
 translation/en.json        ru → en map (841 entries) — drop-in for future versions
 tools/apply_translations.py  applies the map to an apktool-decoded tree
 tools/verify_screens.py    launches every activity, dumps UI text, flags Cyrillic / crashes
-feature/                   experimental charge-limit card — sources only, NOT shipped in apk/
 ```
 
 To localize a future release:
