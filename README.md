@@ -1,3 +1,10 @@
+> **Moved:** development continues in the fork
+> [**b0r1s-69/LenovoMotorolovichY70**](https://github.com/b0r1s-69/LenovoMotorolovichY70), which is a
+> real GitHub fork of the [upstream source repository](https://github.com/f1rzen-n/LenovoMotorolovichY70)
+> and translates at the source level — upstream updates arrive with `git merge upstream/main`.
+> This repository keeps its historical releases; the 3.4 asset here and in the fork are the same build
+> apart from how they were produced.
+
 # LenovoMotorolovichY70 — English translation (v3.4)
 
 Unofficial full English localization of **LenovoMotorolovichY70** (`com.moto.resolutionmaster`),
