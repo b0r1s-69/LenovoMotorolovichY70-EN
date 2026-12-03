@@ -1,4 +1,4 @@
-# LenovoMotorolovichY70 — English translation (v3.2)
+# LenovoMotorolovichY70 — English translation (v3.4)
 
 Unofficial full English localization of **LenovoMotorolovichY70** (`com.moto.resolutionmaster`),
 a display / power / debloat toolkit for the **Lenovo Legion Y70** and **Moto Edge 70 Max**.
@@ -10,21 +10,22 @@ string translated to English.
 | | |
 |---|---|
 | Package | `com.moto.resolutionmaster` |
-| Version | 3.2 (versionCode 32) |
-| Size | 822,219 B |
-| SHA-256 | `57d95678544f8f8375488ef603e9175106a2c2dd27ee6bd807ad168b12576909` |
+| Version | 3.4 (versionCode 34) |
+| Size | 1,056,704 B |
+| SHA-256 | `43eeaffc1afcb06a6cc6efe9ad733426c3a050ccc9bcb45b13b07b7893737cb5` |
 | Min / target SDK | 26 / 34 |
 | Signing cert SHA-256 | `49f8ec5349ea1098be287ba9470c90bca702af7987b8017a474da1a8e35c5844` |
 
 ## What was translated
 
-836 unique Russian strings in 3.2, all covered by the 841-entry map, across the three places text actually lives in an Android app:
+1,293 unique Russian strings in 3.4, all covered by the 1,377-entry map, across the three places
+text actually lives in an Android app:
 
-| Layer | Strings | Examples |
-|---|---|---|
-| `res/values/strings.xml` | 74 | dialogs, toasts, permission text, preset tables |
-| `res/layout/*.xml` (`android:text` / `hint`) | 146 unique (160 occurrences) | screen titles, chips, warning blocks |
-| `smali` string literals | 616 unique (668 occurrences) | runtime toasts, `String.format` fragments, 111 package descriptions, Magisk `module.prop` + `service.sh` |
+| Layer | Unique | Replacements | Examples |
+|---|---|---|---|
+| `res/values/strings.xml` | 73 | 74 | dialogs, toasts, permission text, preset tables |
+| `res/layout/*.xml` (`android:text` / `hint`) | 296 | 320 | screen titles, chips, warning blocks |
+| `smali` string literals | 924 | 1,025 | runtime toasts, `String.format` fragments, 111 package descriptions, Magisk `module.prop` + `service.sh` |
 
 Terminology was localized rather than transliterated:
 
@@ -33,43 +34,46 @@ Terminology was localized rather than transliterated:
 | Герцовка | refresh rate |
 | Сток | Stock |
 | ШИМ / Анти-ШИМ | PWM / anti-PWM |
-| Анти-шлейф | anti-black-smearing |
-| Экстра-затемнение | Extra dim |
-| Плотность | Density |
+| Анти-шлейф | anti-smearing |
+| Экстра-затемнение | Extra Dim |
+| Плотность | density |
 | СБПэй | SBPay |
-| МЧС | civil defense |
+| МЧС | Ministry of Emergency Situations |
 | Шторка / тайлы | Quick Settings / tiles |
 
 Details that matter for correctness:
 
 - **Format specifiers preserved** — `%1$s`, `%2$d`, `%d`, `%.0f Гц` → `%.0f Hz`, `%d%%`. A parity
-  check over all 841 map entries confirmed no specifier was added, dropped or reordered.
+  check over every map entry confirmed no specifier was added, dropped or reordered.
 - **Runtime concatenation reflowed** — the app builds messages by gluing fragments
-  (`"AOD turns off after "` + `" sec"`, `"Enabled "` + n + `" of "` + m + `" preset packages."`).
-  Fragments were translated so the joined result is grammatical English, not translated in isolation.
-- **Emoji kept** — including astral-plane emoji, which must be emitted as UTF-16 surrogate pairs
-  (`\ud83d\ude80`) in smali. A plain `\u1f680` is parsed as `\u1f68` + `"0"` and silently corrupts the glyph.
+  (`"Battery: "` + value, `"Enabled "` + n + `" of "` + m + `" preset packages."`).
+  Fragments were translated so the joined result is grammatical English.
+- **Emoji kept** — including astral-plane emoji, emitted as UTF-16 surrogate pairs
+  (`\ud83d\ude80`) in smali. A plain `\u1f680` is parsed as `\u1f68` + `"0"` and silently
+  corrupts the glyph.
+- **Quoted multi-line resources stay quoted** — the three resolution descriptions and the
+  confirmation/permission dialogs keep their line breaks; the map stores them unquoted and
+  `tools/apply_translations.py` re-applies apktool's quoting convention.
 
 ## What this build is not
 
 This is a **translation only**. No features were added, no code was changed beyond text
-literals, and the manifest and resource table are byte-for-byte equivalent to upstream in
-structure (13 colours / 23 drawables / 167 ids / 11 layouts / 82 strings / 1 style — identical to
-the original APK; manifest diff empty).
+literals, and the manifest and resource table are structurally identical to upstream
+(13 colours / 29 drawables / 308 ids / 18 layouts / 82 strings / 2 styles — identical to the
+original APK; manifest diff empty).
 
-Nothing else ships here: no patches, no extra dex, no added resources. Feature experiments are not
-part of this repository.
+Nothing else ships here: no patches, no extra dex, no added resources.
 
 ## Install
 
 ```bash
-adb install -r LenovoMotorolovichY70_v3.2_EN.apk
+adb install -r LenovoMotorolovichY70_v3.4_EN.apk
 ```
 
 - If the **original Russian build** is installed, uninstall it first — the signature differs:
   `adb uninstall com.moto.resolutionmaster`
-- Every English build here shares one key, so updating from the 3.1 build needs no uninstall;
-  3.1 itself stays available from its release tag.
+- Every English build here shares one key, so updating from the 3.1 or 3.2 build needs no
+  uninstall; both stay available from their release tags.
 
 Full functionality needs the same privileges the original requires:
 
@@ -83,53 +87,61 @@ Resolution and refresh-rate switching on Android 14+ additionally need Shizuku o
 
 See [VERIFICATION.md](VERIFICATION.md) for the full evidence trail. Summary:
 
-- Installed and launched on an Android 14 (x86_64) emulator; all 8 menu screens opened and scrolled.
-- 523 UI text nodes captured via `uiautomator`: **0 Cyrillic characters, 0 crashes/exceptions**.
-- Resource table identical to the untranslated build in structure
-  (13 colors / 23 drawables / 167 ids / 11 layouts / 82 strings / 1 style).
-- `AndroidManifest.xml` content identical to the original (line numbers normalized).
-- Behaviour parity control: the untranslated v3.2 was installed on the same emulator and driven
-  through the same actions; both builds produced the same dialogs, countdown and rollback, with no
-  exceptions on either side.
+- Installed and launched on an Android 14 (x86_64) emulator (`en34`, 1080×2340 @440 dpi).
+- All 12 menu cards opened from the menu and scrolled by `tools/verify_screens.py`; the clone
+  screen was opened from its row. 949 UI text nodes captured via `uiautomator`: **0 Cyrillic
+  characters, 0 crashes**.
+- Applied FHD+ on the device: the English confirmation dialog appeared, counted down, and the
+  15-second auto-rollback returned the panel to 1080×2340 (`wm size` re-checked).
+- Resource table structurally identical to the untranslated build.
+- `AndroidManifest.xml` content identical to the original.
+- Dex round-trip: 506/506 classes, 0 structural differences — only string constants differ.
 
-## Upstream changes carried in 3.2
+## Upstream changes carried in 3.4
 
-- Bypass charging moved to a root-gated path: `moto_extend_service` is signature-protected, so the
-  app now says so instead of failing silently.
-- All sub-activities became `exported="false"` (they were exported in 3.1) — the screens are only
-  reachable through the menu cards now.
-- Two strings reworded; everything else was already covered by the existing map.
+- Four new screens: IMS / CarrierConfig tuner, app cloner, per-app game downscale and a touch
+  polling-rate page — the menu grew from 8 cards to 12, plus a SystemUI-tweaks page.
+- Resource table grew with them: drawables 23 → 29, ids 167 → 308, layouts 11 → 18, styles 1 → 2.
+  String resources stayed at 82, and the APK still carries a single `classes.dex`.
+- New Shizuku-gated paths (IMS flags, clone profiles, `am compat` downscaling, Goodix node writes)
+  and a KernelSU/Magisk audio module export flow.
 
 ## History
 
+- **3.4** — four new screens, app cloner, IMS tuner, game downscale and touch-rate pages;
+  map grown from 841 to 1,377 entries.
 - **3.2** — bypass charging became root-gated; every sub-activity became `exported="false"`;
-  all eight screens are now reachable only through the menu cards.
+  all eight screens reachable only through the menu cards.
 - **3.1** — upstream removed the Touch / Turbo module: `TouchActivity` is gone from the manifest
   (10 activities → 9) and no touch-related strings remain. Not something this translation removed.
 - **3.0** — first localization; not published here.
 
-The 3.1 English build is still downloadable from its own release tag.
+3.3 was never supplied to this repository, so no 3.3 build exists here.
+
+Earlier builds stay downloadable from their own release tags.
 
 ## Repository layout
 
 ```
-apk/                       the current signed, installable APK (3.2)
-translation/en.json        ru → en map (841 entries) — drop-in for future versions
+apk/                       the current signed, installable APK (3.4)
+translation/en.json        ru → en map (1,377 entries) — drop-in for future versions
 tools/apply_translations.py  applies the map to an apktool-decoded tree
-tools/verify_screens.py    launches every activity, dumps UI text, flags Cyrillic / crashes
+tools/verify_screens.py    opens every screen through the menu cards, dumps UI text,
+                           flags Cyrillic / crashes
 ```
 
 To localize a future release:
 
 ```bash
-apktool d -f LenovoMotorolovichY70_v3.2.apk -o dec
+apktool d -f LenovoMotorolovichY70_v3.4.apk -o dec
 python3 tools/apply_translations.py dec     # reports any string not in the map
 apktool b dec -o unsigned.apk
 zipalign -p -f 4 unsigned.apk aligned.apk
 apksigner sign --ks keystore.jks --out app_EN.apk aligned.apk
 ```
 
-Only strings missing from `translation/en.json` need new work — v3.2 needed 2, v3.1 needed 3.
+Only strings missing from `translation/en.json` need new work — 3.4 needed 536 new entries on top
+of the 3.2 map.
 
 ## Credits & disclaimer
 

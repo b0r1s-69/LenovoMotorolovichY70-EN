@@ -1,8 +1,120 @@
 # Verification log
 
-Latest run: **v3.2**. The v3.1 log is kept at the bottom for comparison.
+Latest run: **v3.4**. The v3.2 and v3.1 logs follow below.
 
-## v3.2 (versionCode 32)
+## v3.4 (versionCode 34)
+
+Artifact:
+
+```
+sha256  43eeaffc1afcb06a6cc6efe9ad733426c3a050ccc9bcb45b13b07b7893737cb5
+size    1,056,704 bytes
+cert    SHA-256 49f8ec5349ea1098be287ba9470c90bca702af7987b8017a474da1a8e35c5844
+dex     classes.dex only — identical class set to upstream, no extra dex
+```
+
+Environment: AVD `en34`, `system-images;android-34;default;x86_64`, 1080×2340 @440 dpi, KVM,
+`emulator -no-window -gpu swiftshader_indirect`.
+
+### Install and launch
+
+```
+$ adb install -r LenovoMotorolovichY70_v3.4_EN.apk
+Install command complete in 762 ms
+$ adb shell dumpsys package com.moto.resolutionmaster | grep -E 'versionName|versionCode'
+    versionCode=34 minSdk=26 targetSdk=34
+    versionName=3.4
+$ adb shell pm grant com.moto.resolutionmaster android.permission.WRITE_SECURE_SETTINGS
+$ adb shell am start -W -n com.moto.resolutionmaster/.MainMenuActivity
+Status: ok
+TotalTime: 1625
+```
+
+3.4 keeps every sub-activity `exported="false"`, so `am start` for them is refused by the
+platform (`SecurityException`) — by design. The audit therefore drives the UI the way a user
+does: tap the menu card, dump the tree, scroll, go back.
+
+### Every screen, every string
+
+Menu card → activity, counted by `tools/verify_screens.py`, which taps cards (not `am start`):
+
+| Card | Activity | Text nodes | Cyrillic |
+|---|---|---|---|
+| (menu) | MainMenuActivity | 32 | 0 |
+| Display and resolution | MainActivity | 111 | 0 |
+| Eye care (anti-PWM) | EyeCareActivity | 85 | 0 |
+| Smart Always On Display | AodActivity | 75 | 0 |
+| Power and Bypass Charging | PowerActivity | 64 | 0 |
+| Network speed in the status bar | NetworkSpeedActivity | 63 | 0 |
+| Sound and Dolby Atmos | AudioActivity | 63 | 0 |
+| App cleanup (debloater) | DebloatActivity | 118 | 0 |
+| NFC fix (Mir Pay / SBPay) | NfcFixActivity | 43 | 0 |
+| VoLTE / VoWiFi / 5G SA (IMS) | ImsTunerActivity | 90 | 0 |
+| SystemUI tweaks and hidden RETEU | SystemTweaksActivity | 79 | 0 |
+| Game downscale (per app) | GameDownscaleActivity | 55 | 0 |
+| Touch response (300+ Hz) | TouchRateActivity | 71 | 0 |
+| **total** | | **949** | **0** |
+
+Counts are `tools/verify_screens.py` output: initial dump plus three scroll dumps per screen,
+duplicates included. The clone screen is not a menu card (it opens from a row inside the tweaks
+card) and was checked separately: 14 nodes, 0 Cyrillic.
+
+`CRASH/EXCEPTION LINES: 0` (logcat scanned for `FATAL`, `AndroidRuntime` and
+`InflateException` mentions of `com.moto`).
+
+### Behaviour smoke test
+
+FHD+ was applied through the UI on the emulator:
+
+```
+dialog title    Screen confirmation
+dialog body     Mode FHD+ (390 DPI) applied.
+                Please confirm that everything displays correctly.
+                Automatic rollback in: 11 sec...
+buttons         ROLL BACK NOW / KEEP
+```
+
+The panel switched (`dumpsys` reported 1080 × 2376 at 390 DPI) and the 15-second auto-rollback
+returned it to the stock size:
+
+```
+$ adb shell wm size
+Physical size: 1080x2340
+```
+
+Two earlier defects were caught this way and fixed before release:
+
+- the resolution descriptions lost their line break (map values were double-quoted, so the
+  compiler collapsed the newline) — fixed by storing them unquoted;
+- the `getevent` chip on the touch page wrapped to two lines and was clipped by its 40 dp
+  height — label shortened to `📊 getevent 5 s (Shizuku)`.
+
+### Structural parity
+
+```
+classes      506 / 506   (none missing, none added)
+smali diff   382 identical, 124 string-literal-only, 0 structural
+resources    452 / 452 ids, 74 changed — all of type `string`
+Cyrillic in EN resource values: 0
+compiled layouts with Cyrillic: 0 / 18
+manifest     identical to the original (badging diff empty apart from labels)
+members      54 / 54, only META-INF signature files replaced
+asset dex    assets/nfc-fix.dex byte-identical to upstream
+dex verifier 1,927 methods checked, 0 violations
+```
+
+### Known limitations
+
+- Measurement was done on an x86_64 emulator. Emulator panels do not implement the Moto display
+  manager, so the *real* 1440p↔1080p panel switch was not exercised; behaviour (dialog, countdown,
+  rollback, `wm size` change) was.
+- Shizuku- and root-gated paths (refresh-rate switching, AppOps freezing, bypass charging, IMS
+  flags, Goodix node writes, NFC routing) render correctly and their code runs, but a stock
+  emulator cannot grant those privileges — they were not exercised end-to-end.
+
+---
+
+# v3.2 (versionCode 32)
 
 Artifact:
 

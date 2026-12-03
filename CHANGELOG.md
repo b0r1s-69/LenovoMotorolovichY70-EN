@@ -1,5 +1,31 @@
 # Changelog
 
+## v3.4-en — 2026-12-03
+
+English localization of LenovoMotorolovichY70 **3.4** (versionCode 34) — **translation only**.
+No added features, no code changes, single `classes.dex` exactly like upstream.
+
+Translation:
+- 1,293 unique Russian strings covered: 73 resources (74 replacements), 296 layout values
+  (320 occurrences) and 924 smali literals (1,025 occurrences).
+- Map grown from 841 to 1,377 entries; 536 strings were new relative to 3.2, and 271 existing
+  entries were reworded so the new screens and the old ones speak with one voice
+  (`Eye protection`/`Eye care`, `Smooth AOD fade-out`, the bypass-power subtitle).
+- Fixed while verifying on the emulator: double-quoted map values collapsed the line break in the
+  three resolution descriptions, and the `getevent` chip on the touch page wrapped and clipped.
+
+Upstream changes carried in 3.4:
+- Four new screens — IMS/CarrierConfig tuner, app cloner, per-app game downscale, touch
+  polling-rate page — plus a SystemUI-tweaks page: the menu went from 8 cards to 12.
+- Resource table: drawables 23 → 29, ids 167 → 308, layouts 11 → 18, styles 1 → 2.
+- New Shizuku-gated paths (IMS flags, clone profiles, `am compat` downscaling, Goodix writes) and
+  a KernelSU/Magisk audio-module export flow.
+
+Repository:
+- The charge-limit experiment and its release tag were removed; this repository is
+  translation-only again (the tag `charge-limit-module-v1.0` no longer exists, so the module and
+  the charge-limit APK are not reachable from a release).
+
 ## v3.2-en — 2026-11-28
 
 English localization of LenovoMotorolovichY70 **3.2** (versionCode 32) — **translation only**.

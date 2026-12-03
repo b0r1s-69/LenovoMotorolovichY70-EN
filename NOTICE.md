@@ -3,7 +3,7 @@
 **LenovoMotorolovichY70** (`com.moto.resolutionmaster`) is the work of **nik.reneyj**, published on
 4PDA. The NFC routing fix contained in it is credited by that project to **stepchansky**.
 
-This repository is an unofficial English localization of version 3.1 of that application. It is not
+This repository is an unofficial English localization of version 3.4 of that application. It is not
 affiliated with, endorsed by, or supported by the original author, Motorola, or Lenovo.
 
 No application code, logic, or assets were added, removed, or modified. Only user-visible text
