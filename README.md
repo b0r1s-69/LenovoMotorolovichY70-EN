@@ -62,7 +62,9 @@ literals, and the manifest and resource table are structurally identical to upst
 (13 colours / 29 drawables / 308 ids / 18 layouts / 82 strings / 2 styles — identical to the
 original APK; manifest diff empty).
 
-Nothing else ships here: no patches, no extra dex, no added resources.
+Nothing else ships here: no patches, no added resources. The APK carries a single
+`classes.dex` plus the same `assets/nfc-fix.dex` payload the upstream build ships — that asset is
+byte-identical to upstream.
 
 ## Install
 
@@ -73,7 +75,9 @@ adb install -r LenovoMotorolovichY70_v3.4_EN.apk
 - If the **original Russian build** is installed, uninstall it first — the signature differs:
   `adb uninstall com.moto.resolutionmaster`
 - Every English build here shares one key, so updating from the 3.1 or 3.2 build needs no
-  uninstall; both stay available from their release tags.
+  uninstall; both remain downloadable from their release pages (`v3.1-en`, `v3.2-en`). The `v3.2-en` tag
+  tree predates the repository cleanup and still carries an older 3.2 build plus the 3.1 APK — the
+  release asset is the build recorded in VERIFICATION.md.
 
 Full functionality needs the same privileges the original requires:
 
@@ -88,19 +92,21 @@ Resolution and refresh-rate switching on Android 14+ additionally need Shizuku o
 See [VERIFICATION.md](VERIFICATION.md) for the full evidence trail. Summary:
 
 - Installed and launched on an Android 14 (x86_64) emulator (`en34`, 1080×2340 @440 dpi).
-- All 12 menu cards opened from the menu and scrolled by `tools/verify_screens.py`; the clone
-  screen was opened from its row. 949 UI text nodes captured via `uiautomator`: **0 Cyrillic
-  characters, 0 crashes**.
+- All 12 menu cards and the clone screen opened and scrolled by `tools/verify_screens.py`:
+  **970 UI text nodes, 0 Cyrillic characters, 0 crashes**. The tool exits non-zero if a screen
+  cannot be captured, so a skipped screen cannot pass silently.
 - Applied FHD+ on the device: the English confirmation dialog appeared, counted down, and the
   15-second auto-rollback returned the panel to 1080×2340 (`wm size` re-checked).
 - Resource table structurally identical to the untranslated build.
-- `AndroidManifest.xml` content identical to the original.
+- `AndroidManifest.xml` content identical to the original (compared against the upstream APK
+  `LenovoMotorolovichY70_v3.4.apk`, sha256 `bc72b656e5c0f865142aee6e414868befc4ea70889536f08a567c5e6248d0543`, which is not redistributed here).
 - Dex round-trip: 506/506 classes, 0 structural differences — only string constants differ.
 
 ## Upstream changes carried in 3.4
 
-- Four new screens: IMS / CarrierConfig tuner, app cloner, per-app game downscale and a touch
-  polling-rate page — the menu grew from 8 cards to 12, plus a SystemUI-tweaks page.
+- Four new menu cards: IMS / CarrierConfig tuner, SystemUI tweaks, per-app game downscale and a
+  touch polling-rate page — the menu grew from 8 cards to 12. A fifth new screen, the app cloner,
+  is reached from a row inside the SystemUI-tweaks card.
 - Resource table grew with them: drawables 23 → 29, ids 167 → 308, layouts 11 → 18, styles 1 → 2.
   String resources stayed at 82, and the APK still carries a single `classes.dex`.
 - New Shizuku-gated paths (IMS flags, clone profiles, `am compat` downscaling, Goodix node writes)

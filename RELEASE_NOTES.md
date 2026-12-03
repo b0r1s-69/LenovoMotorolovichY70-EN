@@ -37,22 +37,24 @@ strings still quoted so their line breaks survive compilation.
   18 layouts / 82 strings / 2 styles — **no added resources, none removed**.
 - `AndroidManifest.xml` content identical to the original (badging diff empty apart from labels).
 - Single `classes.dex`, exactly like the upstream APK — 506/506 classes, 0 structural differences,
-  only string constants differ. No extra dex, no injected code.
+  only string constants differ. No injected code. The `assets/nfc-fix.dex` payload is the one the
+  upstream build ships, byte-identical.
 - `assets/nfc-fix.dex` byte-identical to upstream.
 
 ### Verification
 
 - All 12 menu cards plus the clone screen opened and scrolled on an Android 14 x86_64 emulator:
-  **949 UI text nodes, 0 Cyrillic, 0 crashes**.
+  **970 UI text nodes, 0 Cyrillic, 0 crashes**; the helper exits non-zero if a screen is missed.
 - Applied FHD+ on the device: English confirmation dialog, 15-second countdown, automatic rollback
   back to 1080×2340 (`wm size` re-checked).
 - Full evidence: [VERIFICATION.md](https://github.com/b0r1s-69/LenovoMotorolovichY70-EN/blob/main/VERIFICATION.md).
 
 ### Upstream changes carried in 3.4
 
-Four new screens — IMS/CarrierConfig tuner, app cloner, per-app game downscale, touch polling-rate
-page — plus the SystemUI-tweaks page, so the menu went from 8 cards to 12. Drawables 23 → 29,
-ids 167 → 308, layouts 11 → 18, styles 1 → 2.
+Four new menu cards — IMS/CarrierConfig tuner, SystemUI tweaks, per-app game downscale, touch
+polling-rate page — so the menu went from 8 cards to 12; the app cloner is a fifth new screen,
+reached from a row inside the tweaks card. Drawables 23 → 29, ids 167 → 308, layouts 11 → 18,
+styles 1 → 2.
 
 ### Known limitations
 

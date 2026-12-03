@@ -41,23 +41,25 @@ Menu card → activity, counted by `tools/verify_screens.py`, which taps cards (
 | Card | Activity | Text nodes | Cyrillic |
 |---|---|---|---|
 | (menu) | MainMenuActivity | 32 | 0 |
-| Display and resolution | MainActivity | 111 | 0 |
-| Eye care (anti-PWM) | EyeCareActivity | 85 | 0 |
-| Smart Always On Display | AodActivity | 75 | 0 |
-| Power and Bypass Charging | PowerActivity | 64 | 0 |
-| Network speed in the status bar | NetworkSpeedActivity | 63 | 0 |
+| Display and resolution | MainActivity | 105 | 0 |
+| Eye care (anti-PWM) | EyeCareActivity | 82 | 0 |
+| Smart Always On Display | AodActivity | 72 | 0 |
+| Power and Bypass Charging | PowerActivity | 61 | 0 |
+| Network speed in the status bar | NetworkSpeedActivity | 60 | 0 |
 | Sound and Dolby Atmos | AudioActivity | 63 | 0 |
-| App cleanup (debloater) | DebloatActivity | 118 | 0 |
-| NFC fix (Mir Pay / SBPay) | NfcFixActivity | 43 | 0 |
-| VoLTE / VoWiFi / 5G SA (IMS) | ImsTunerActivity | 90 | 0 |
-| SystemUI tweaks and hidden RETEU | SystemTweaksActivity | 79 | 0 |
-| Game downscale (per app) | GameDownscaleActivity | 55 | 0 |
-| Touch response (300+ Hz) | TouchRateActivity | 71 | 0 |
-| **total** | | **949** | **0** |
+| App cleanup (debloater) | DebloatActivity | 114 | 0 |
+| NFC fix (Mir Pay / SBPay) | NfcFixActivity | 40 | 0 |
+| VoLTE / VoWiFi / 5G SA (IMS) | ImsTunerActivity | 89 | 0 |
+| SystemUI tweaks and hidden RETEU | SystemTweaksActivity | 76 | 0 |
+| Game downscale (per app) | GameDownscaleActivity | 52 | 0 |
+| Touch response (300+ Hz) | TouchRateActivity | 68 | 0 |
+| Clone row → app cloner | AppCloneActivity | 56 | 0 |
+| **total** | | **970** | **0** |
 
-Counts are `tools/verify_screens.py` output: initial dump plus three scroll dumps per screen,
-duplicates included. The clone screen is not a menu card (it opens from a row inside the tweaks
-card) and was checked separately: 14 nodes, 0 Cyrillic.
+Counts are `tools/verify_screens.py` output: initial dump plus three scroll dumps per screen.
+They move by a few nodes between runs because scroll position and lazily populated lists change;
+the pass/fail signal is the Cyrillic and crash count, and the tool exits non-zero when a screen
+cannot be captured.
 
 `CRASH/EXCEPTION LINES: 0` (logcat scanned for `FATAL`, `AndroidRuntime` and
 `InflateException` mentions of `com.moto`).
@@ -100,6 +102,8 @@ compiled layouts with Cyrillic: 0 / 18
 manifest     identical to the original (badging diff empty apart from labels)
 members      54 / 54, only META-INF signature files replaced
 asset dex    assets/nfc-fix.dex byte-identical to upstream
+upstream     LenovoMotorolovichY70_v3.4.apk sha256 bc72b656e5c0f865142aee6e414868befc4ea70889536f08a567c5e6248d0543
+             (not redistributed here; every 'identical to upstream' line is against this file)
 dex verifier 1,927 methods checked, 0 violations
 ```
 
@@ -116,7 +120,9 @@ dex verifier 1,927 methods checked, 0 violations
 
 # v3.2 (versionCode 32)
 
-Artifact:
+Artifact measured here is the file attached to the **v3.2-en release** (822,219 B). The `v3.2-en`
+tag tree predates the repository cleanup: it still contains the 3.1 APK and an earlier 3.2 build,
+so download from the release page, not from the tag's `apk/` directory.
 
 ```
 sha256  57d95678544f8f8375488ef603e9175106a2c2dd27ee6bd807ad168b12576909

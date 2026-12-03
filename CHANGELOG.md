@@ -15,8 +15,9 @@ Translation:
   three resolution descriptions, and the `getevent` chip on the touch page wrapped and clipped.
 
 Upstream changes carried in 3.4:
-- Four new screens — IMS/CarrierConfig tuner, app cloner, per-app game downscale, touch
-  polling-rate page — plus a SystemUI-tweaks page: the menu went from 8 cards to 12.
+- Four new menu cards — IMS/CarrierConfig tuner, SystemUI tweaks, per-app game downscale, touch
+  polling-rate page — so the menu went from 8 cards to 12; the app cloner is a fifth new screen,
+  reached from a row inside the tweaks card.
 - Resource table: drawables 23 → 29, ids 167 → 308, layouts 11 → 18, styles 1 → 2.
 - New Shizuku-gated paths (IMS flags, clone profiles, `am compat` downscaling, Goodix writes) and
   a KernelSU/Magisk audio-module export flow.

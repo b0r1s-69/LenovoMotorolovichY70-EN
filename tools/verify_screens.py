@@ -42,10 +42,20 @@ def sh(*args):
     return subprocess.run([ADB, *args], capture_output=True, text=True, timeout=120).stdout
 
 
-def dump(tag):
-    sh('shell', 'uiautomator', 'dump', '/sdcard/v.xml')
-    sh('pull', '/sdcard/v.xml', f'/tmp/v_{tag}.xml')
-    xml = open(f'/tmp/v_{tag}.xml', encoding='utf-8', errors='replace').read()
+def dump(tag, tries=3):
+    local = f'/tmp/v_{tag}.xml'
+    for _ in range(tries):
+        if os.path.exists(local):
+            os.remove(local)
+        out = sh('shell', 'uiautomator', 'dump', '/sdcard/v.xml')
+        if 'dumped' in out:
+            sh('pull', '/sdcard/v.xml', local)
+            if os.path.exists(local):
+                break
+        time.sleep(1)
+    else:
+        raise RuntimeError(f'uiautomator dump failed for {tag}')
+    xml = open(local, encoding='utf-8', errors='replace').read()
     png = subprocess.run([ADB, 'exec-out', 'screencap', '-p'], capture_output=True).stdout
     open(f'{OUT}/{tag}.png', 'wb').write(png)
     return xml
@@ -90,7 +100,7 @@ def scroll_three_times(tag):
     for i in range(3):
         sh('shell', 'input', 'swipe', '540', '1700', '540', '900', '280')
         time.sleep(0.7)
-        collected += ['SCROLL'] + texts(dump(f'{tag}_s{i}'))
+        collected += texts(dump(f'{tag}_s{i}'))
     return collected
 
 
@@ -101,9 +111,11 @@ def main():
     time.sleep(3)
     results = {'menu': texts(dump('menu'))}
 
+    missing = []
     for tag, card in CARDS:
         if not open_card(card):
             print(f'{tag:11s} CARD NOT FOUND ({card})')
+            missing.append(tag)
             continue
         time.sleep(2.2)
         nodes = texts(dump(tag))
@@ -116,6 +128,27 @@ def main():
             print('   CYR:', cyr[:3])
         sh('shell', 'input', 'keyevent', '4')
         time.sleep(1.4)
+
+    # the clone screen is not a menu card: it opens from the "Clone any app" row
+    if open_card('SystemUI tweaks'):
+        time.sleep(2.0)
+        point = None
+        for _ in range(4):
+            point = find(dump('tweaks_probe'), 'Clone any app')
+            if point:
+                break
+            sh('shell', 'input', 'swipe', '540', '1700', '540', '900', '250')
+            time.sleep(0.6)
+        if point:
+            sh('shell', 'input', 'tap', str(point[0]), str(point[1]))
+            time.sleep(2.2)
+            results['clone'] = texts(dump('clone')) + scroll_three_times('clone')
+            print(f"{'clone':11s} nodes={len(results['clone']):3d} "
+                  f"cyrillic={len([t for t in results['clone'] if CYR.search(t)])}")
+        else:
+            print('clone       ROW NOT FOUND (Clone any app)')
+            missing.append('clone')
+        sh('shell', 'input', 'keyevent', '4')
 
     total = sum(len(v) for v in results.values())
     cyr_all = [(k, t) for k, v in results.items() for t in v if CYR.search(t)]
@@ -132,7 +165,9 @@ def main():
 
     json.dump(results, open(f'{OUT}/texts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'screens + dumps in {OUT}')
-    return 0 if not cyr_all and not bad else 1
+    if missing:
+        print('SCREENS NOT CAPTURED:', ', '.join(missing))
+    return 0 if not cyr_all and not bad and not missing else 1
 
 
 if __name__ == '__main__':
